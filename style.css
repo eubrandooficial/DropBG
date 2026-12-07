@@ -1337,3 +1337,9 @@ input[type=range] {
   .proc-card { max-width: calc(100vw - 48px); }
   .toast-hub { right: 12px; left: 12px; bottom: 12px; max-width: none; }
 }
+/* Ajustes DropBG: limpeza automática e retoque ao vivo */
+.ai-clean-option { margin-top: 10px; }
+.brush-toolbar { position: relative; z-index: 25; }
+.frame.brush-active { cursor: none; }
+.frame.brush-active .brush-cursor { display: block; }
+.brush-cursor { will-change: left, top, width, height; }

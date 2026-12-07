@@ -28,7 +28,8 @@ const el = {
   brushBar: $('#brushBar'), btnOpenBrush: $('#btnOpenBrush'), btnToolErase: $('#btnToolErase'),
   btnToolRestore: $('#btnToolRestore'), brushSize: $('#brushSize'), brushSizeVal: $('#brushSizeVal'),
   btnBrushUndo: $('#btnBrushUndo'), btnBrushReset: $('#btnBrushReset'), btnBrushDone: $('#btnBrushDone'),
-  brushCursor: $('#brushCursor')
+  brushCursor: $('#brushCursor'),
+  chkClean: $('#chkClean')
 };
 
 // Estado da aplicação
@@ -38,6 +39,7 @@ const S = {
   mode: 'ai',
   bg: 'transparent',
   model: 'u2netp',
+  cleanDetached: true,
   fmt: 'png',
   q: 92,
   size: 'orig',
@@ -224,6 +226,8 @@ function detectKey(bmp) {
 const MODEL_URL = './u2netp.onnx'; // colocado na raiz do repo
 const MODEL_CACHE = 'dropbg-model-u2netp-v1';
 const INFER_SIZE = 320;
+const MASK_THRESHOLD_LOW = 0.16;
+const MASK_THRESHOLD_HIGH = 0.78;
 
 let sessionPromise = null;
 
@@ -309,6 +313,49 @@ function itemProg(text, frac) {
   showProg(S.prefix + text, total);
 }
 
+/* ---------- Limpeza de fragmentos desconectados ----------
+   Atua na máscara pequena da IA (320x320), não na foto original.
+   Preserva o maior componente e componentes secundários relevantes,
+   removendo pontinhos/letras isoladas que costumam sobrar no fundo.
+   Não é OCR: texto encostado no objeto continua fazendo parte do recorte.
+   --------------------------------------------------------------- */
+function cleanDetachedComponents(maskCanvas) {
+  const w = maskCanvas.width, h = maskCanvas.height, n = w * h;
+  const ctx = maskCanvas.getContext('2d', { willReadFrequently: true });
+  const image = ctx.getImageData(0, 0, w, h);
+  const px = image.data;
+  const labels = new Int32Array(n);
+  const stack = new Int32Array(n);
+  const sizes = [0];
+  let component = 0, largest = 0;
+  for (let start = 0; start < n; start++) {
+    if (labels[start] || px[start * 4] < 72) continue;
+    component++;
+    let sp = 0, area = 0;
+    labels[start] = component;
+    stack[sp++] = start;
+    while (sp) {
+      const idx = stack[--sp]; area++;
+      const x = idx % w;
+      let ni;
+      if (x > 0) { ni = idx - 1; if (!labels[ni] && px[ni * 4] >= 72) { labels[ni] = component; stack[sp++] = ni; } }
+      if (x < w - 1) { ni = idx + 1; if (!labels[ni] && px[ni * 4] >= 72) { labels[ni] = component; stack[sp++] = ni; } }
+      if (idx >= w) { ni = idx - w; if (!labels[ni] && px[ni * 4] >= 72) { labels[ni] = component; stack[sp++] = ni; } }
+      if (idx < n - w) { ni = idx + w; if (!labels[ni] && px[ni * 4] >= 72) { labels[ni] = component; stack[sp++] = ni; } }
+    }
+    sizes[component] = area;
+    if (area > largest) largest = area;
+  }
+  if (!largest) return;
+  const minArea = Math.max(14, Math.round(largest * 0.004));
+  const keep = new Uint8Array(component + 1);
+  for (let c = 1; c <= component; c++) keep[c] = sizes[c] >= minArea ? 1 : 0;
+  for (let i = 0; i < n; i++) {
+    if (labels[i] && !keep[labels[i]]) { px[i * 4] = 0; px[i * 4 + 1] = 0; px[i * 4 + 2] = 0; }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
 /* ---------- Inferência U²-Netp ---------- */
 async function runAI(it) {
   it.status = 'proc';
@@ -326,11 +373,19 @@ async function runAI(it) {
 
     itemProg('Pré-processando imagem...', 0.5);
 
-    // 2) Decodifica e redimensiona para 320×320
+    // 2) Ajusta para 320x320 preservando a proporção (letterbox).
+    //    A versão anterior esticava fotos retangulares e deformava o objeto.
     const bmp = await createImageBitmap(it.file);
     const inCanvas = mk(INFER_SIZE, INFER_SIZE);
     const inCtx = inCanvas.getContext('2d', { willReadFrequently: true });
-    inCtx.drawImage(bmp, 0, 0, INFER_SIZE, INFER_SIZE);
+    inCtx.fillStyle = '#808080';
+    inCtx.fillRect(0, 0, INFER_SIZE, INFER_SIZE);
+    const fitScale = Math.min(INFER_SIZE / bmp.width, INFER_SIZE / bmp.height);
+    const fitW = Math.max(1, Math.round(bmp.width * fitScale));
+    const fitH = Math.max(1, Math.round(bmp.height * fitScale));
+    const padX = Math.floor((INFER_SIZE - fitW) / 2);
+    const padY = Math.floor((INFER_SIZE - fitH) / 2);
+    inCtx.drawImage(bmp, 0, 0, bmp.width, bmp.height, padX, padY, fitW, fitH);
     const imgData = inCtx.getImageData(0, 0, INFER_SIZE, INFER_SIZE);
     const src = imgData.data;
 
@@ -379,20 +434,26 @@ async function runAI(it) {
     const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
     const maskImg = maskCtx.createImageData(INFER_SIZE, INFER_SIZE);
     for (let i = 0; i < N; i++) {
-      const v = Math.round(maskValues[i] * 255);
-      maskImg.data[i * 4]     = v;
+      // Curva suave: limpa ruído de baixa confiança sem criar um contorno duro.
+      const t = clamp((maskValues[i] - MASK_THRESHOLD_LOW) / (MASK_THRESHOLD_HIGH - MASK_THRESHOLD_LOW), 0, 1);
+      const smooth = t * t * (3 - 2 * t);
+      const v = Math.round(smooth * 255);
+      maskImg.data[i * 4] = v;
       maskImg.data[i * 4 + 1] = v;
       maskImg.data[i * 4 + 2] = v;
       maskImg.data[i * 4 + 3] = 255;
     }
     maskCtx.putImageData(maskImg, 0, 0);
+    if (S.cleanDetached) cleanDetachedComponents(maskCanvas);
 
-    // 8) Redimensiona a máscara para o tamanho original da foto
+    // 8) Recorta a região útil do letterbox e amplia para a resolução original.
+    //    Assim a máscara volta exatamente à proporção da foto sem deslocamento.
     const W = bmp.width, H = bmp.height;
     const scaledMask = mk(W, H);
     const scaledCtx = scaledMask.getContext('2d', { willReadFrequently: true });
+    scaledCtx.imageSmoothingEnabled = true;
     scaledCtx.imageSmoothingQuality = 'high';
-    scaledCtx.drawImage(maskCanvas, 0, 0, W, H);
+    scaledCtx.drawImage(maskCanvas, padX, padY, fitW, fitH, 0, 0, W, H);
     const scaledData = scaledCtx.getImageData(0, 0, W, H).data;
 
     // 9) Aplica a máscara como canal alpha na foto original
@@ -412,6 +473,7 @@ async function runAI(it) {
     if (!blob) throw new Error('Falha ao gerar PNG do recorte.');
 
     it.ai = blob;
+    aiCache = null;
     it.aiModel = S.model;
     it.maskCanvas = null; // reinicia máscara de retoque manual
     it.status = 'done';
@@ -513,7 +575,10 @@ async function loadSrc(it) {
 async function getRawCutout(it) {
   if (S.mode === 'ai') {
     if (!it.ai) return null;
-    return decodeFull(it.ai);
+    if (aiCache && aiCache.id === it.id && aiCache.blob === it.ai) return aiCache.canvas;
+    const canvas = await decodeFull(it.ai);
+    aiCache = { id: it.id, blob: it.ai, canvas };
+    return canvas;
   }
   const s = await loadSrc(it);
   return chroma(s.canvas, it.key, S.tol, S.soft, S.contig);
@@ -1028,6 +1093,7 @@ el.segMode.addEventListener('click', (e) => {
 });
 
 el.selModel.addEventListener('change', () => { S.model = el.selModel.value; });
+if (el.chkClean) el.chkClean.addEventListener('change', () => { S.cleanDetached = el.chkClean.checked; });
 el.keyColor.addEventListener('input', () => {
   const it = cur(); if (it) { it.key = hex2rgb(el.keyColor.value); scheduleRender(); }
 });

@@ -206,7 +206,13 @@
                 <option value="u2netp" selected>Leve (U²-Netp) — ~4,5 MB</option>
               </select>
             </label>
-            <p class="pane-hint">O modelo é baixado apenas na primeira vez (~4,5 MB) e fica salvo no cache do navegador. As próximas imagens processam instantaneamente.</p>
+            <p class="pane-hint">IA local leve (U²-Netp). O modelo é baixado na primeira vez e fica salvo no cache do navegador.</p>
+            <label class="switch-field ai-clean-option">
+              <input type="checkbox" id="chkClean" checked>
+              <span class="switch-box"></span>
+              <span class="switch-txt">Limpar fragmentos e letras soltas fora do objeto</span>
+            </label>
+            <p class="pane-hint">Remove componentes pequenos e desconectados da máscara. Não é OCR: se um texto estiver grudado no objeto, revise com a borracha.</p>
             <button class="btn primary block" id="btnRunAll" type="button">
               <svg class="ic"><use href="#i-spark"/></svg><span>Remover de todas as fotos</span>
             </button>

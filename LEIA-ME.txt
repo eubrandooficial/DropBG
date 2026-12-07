@@ -1,0 +1,24 @@
+DROPBG PLUS — pacote atualizado
+
+ARQUIVOS
+- index.html: interface do editor
+- style.css: estilos e ajustes da interface
+- app.js: IA, recorte, limpeza e ferramentas de retoque
+- u2netp.onnx: modelo leve U²-Netp usado localmente no navegador
+
+COMO PUBLICAR
+1. Extraia todos os arquivos mantendo-os na mesma pasta.
+2. Publique a pasta na raiz do GitHub Pages (ou no diretório configurado para o site).
+3. Não renomeie u2netp.onnx: o app procura esse nome na mesma pasta do index.html.
+4. Abra o site com HTTPS. Na primeira execução, o navegador baixa o ONNX Runtime pela CDN e o modelo local de aproximadamente 4,5 MB; depois o modelo fica no cache do navegador.
+
+MELHORIAS DESTA VERSÃO
+- A entrada da IA mantém a proporção da imagem em vez de esticar fotos retangulares para um quadrado.
+- A máscara usa uma curva suave de confiança para reduzir ruído e melhorar o contorno.
+- Opção para remover pequenos componentes desconectados (fragmentos/letras soltas). Isso é limpeza geométrica, não reconhecimento de texto: elementos grudados no objeto podem continuar e devem ser corrigidos com a borracha.
+- A máscara da IA é mantida em cache durante a edição, evitando decodificar o PNG novamente a cada atualização da prévia.
+- Borracha e pincel de restauração continuam editando a transparência em tempo real; Ctrl+Z desfaz os traços.
+- Exportação mantém a resolução original quando a opção Original está selecionada.
+
+LIMITAÇÕES HONESTAS
+O U²-Netp é um modelo compacto, não um modelo de segmentação semântica de alta resolução. A inferência continua sendo feita em 320x320 para caber melhor em celulares e navegadores. A imagem exportada mantém os pixels originais, mas detalhes muito finos da máscara podem não ser recuperados pela IA. A limpeza automática remove fragmentos desconectados pequenos; ela não consegue garantir a remoção de todo texto, especialmente quando o texto toca ou se sobrepõe ao objeto.
