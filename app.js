@@ -1,6 +1,6 @@
 /* ========================================================
    DropBG — Motor de Remoção & Retoque Manual no Navegador
-   - IA de Alta Qualidade: @imgly/background-removal (WASM/ONNX)
+   - IA Leve: U²-Netp via onnxruntime-web (~4,5 MB, cached)
    - Cor Única Chroma: 100% Canvas local
    - Retoque Avançado: Borracha (Erase) & Pincel de Restauração com Undo
    ======================================================== */
@@ -37,7 +37,7 @@ const S = {
   sel: null,
   mode: 'ai',
   bg: 'transparent',
-  model: 'isnet_fp16',
+  model: 'u2netp',
   fmt: 'png',
   q: 92,
   size: 'orig',
@@ -214,31 +214,86 @@ function detectKey(bmp) {
   return best ? [best[1] / best[0], best[2] / best[0], best[3] / best[0]].map(Math.round) : [255, 255, 255];
 }
 
-/* ---------- Carregamento da IA (@imgly/background-removal) ---------- */
-const LIB_URLS = [
-  'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm',
-  'https://esm.sh/@imgly/background-removal@1.7.0',
-  'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm'
-];
-let libPromise = null;
-function getLib() {
-  if (!libPromise) {
-    libPromise = (async () => {
-      let last = null;
-      for (const u of LIB_URLS) {
-        try {
-          const m = await import(u);
-          const fn = m.removeBackground || m.default;
-          if (typeof fn === 'function') return fn;
-        } catch (e) { last = e; console.warn('Tentando CDN alternativo:', u); }
-      }
-      throw last || new Error('Não foi possível carregar o modelo de IA.');
-    })();
-    libPromise.catch(() => { libPromise = null; });
+/* ========================================================
+   MOTOR DE IA LEVE — U²-Netp via onnxruntime-web
+   O modelo (~4,5 MB) é baixado apenas na PRIMEIRA execução.
+   Depois disso fica salvo no Cache API do navegador para sempre
+   (até o usuário limpar os dados do site).
+   ======================================================== */
+
+const MODEL_URL = './u2netp.onnx'; // colocado na raiz do repo
+const MODEL_CACHE = 'dropbg-model-u2netp-v1';
+const INFER_SIZE = 320;
+
+let sessionPromise = null;
+
+// Baixa o modelo com progresso e armazena no Cache API
+async function loadModelBuffer(onProgress) {
+  // 1) Tenta do cache do navegador
+  try {
+    const cache = await caches.open(MODEL_CACHE);
+    const cached = await cache.match(MODEL_URL);
+    if (cached) {
+      if (onProgress) onProgress(1, 0, 0);
+      return await cached.arrayBuffer();
+    }
+  } catch (e) {
+    console.warn('Cache API indisponível:', e);
   }
-  return libPromise;
+
+  // 2) Baixa do servidor
+  const response = await fetch(MODEL_URL);
+  if (!response.ok) {
+    throw new Error('Não foi possível baixar o modelo de IA (HTTP ' + response.status + '). Verifique se u2netp.onnx está na raiz do repositório.');
+  }
+
+  // 3) Salva no Cache API (antes de consumir o stream)
+  try {
+    const cache = await caches.open(MODEL_CACHE);
+    cache.put(MODEL_URL, response.clone());
+  } catch (e) {
+    console.warn('Não foi possível salvar o modelo no cache:', e);
+  }
+
+  // 4) Lê com progresso
+  const total = +(response.headers.get('content-length') || 0);
+  if (!response.body) return await response.arrayBuffer();
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    if (onProgress && total) onProgress(received / total, received, total);
+  }
+  const buffer = new Uint8Array(received);
+  let off = 0;
+  for (const chunk of chunks) { buffer.set(chunk, off); off += chunk.length; }
+  return buffer.buffer;
 }
 
+async function getSession(onProgress) {
+  if (sessionPromise) return sessionPromise;
+  if (typeof ort === 'undefined') {
+    throw new Error('Biblioteca de IA não carregada. Verifique sua conexão e recarregue a página.');
+  }
+  sessionPromise = (async () => {
+    const buffer = await loadModelBuffer(onProgress);
+    const session = await ort.InferenceSession.create(buffer, {
+      executionProviders: ['wasm'],
+      graphOptimizationLevel: 'all'
+    });
+    return session;
+  })();
+  // Se falhar, permite tentar de novo na próxima execução
+  sessionPromise.catch(() => { sessionPromise = null; });
+  return sessionPromise;
+}
+
+/* ---------- Progresso ---------- */
 function showProg(text, frac) {
   el.procOver.hidden = false;
   el.scanSweep.hidden = false;
@@ -254,33 +309,115 @@ function itemProg(text, frac) {
   showProg(S.prefix + text, total);
 }
 
+/* ---------- Inferência U²-Netp ---------- */
 async function runAI(it) {
-  const fn = await getLib();
-  it.status = 'proc'; refreshStrip();
-  const P = {};
+  it.status = 'proc';
+  refreshStrip();
+
   try {
-    itemProg('Preparando IA...', 0.05);
-    const blob = await fn(it.file, {
-      model: S.model,
-      output: { format: 'image/png', quality: 1 },
-      progress: (key, c, t) => {
-        P[key] = [c, t];
-        if (String(key).startsWith('fetch')) {
-          let cc = 0, tt = 0;
-          for (const k in P) if (k.startsWith('fetch')) { cc += P[k][0]; tt += P[k][1]; }
-          const pct = tt ? cc / tt : 0;
-          itemProg('Baixando rede neural ' + Math.round(pct * 100) + '%', pct * 0.5);
-        } else {
-          itemProg('Mapeando contornos e objetos...', 0.8);
-        }
-      },
+    // 1) Carrega (ou recupera do cache) a sessão ONNX
+    const session = await getSession((pct, loaded, total) => {
+      if (total > 0) {
+        itemProg(`Baixando IA ${Math.round(pct * 100)}% (${fmtBytes(loaded)} / ${fmtBytes(total)})`, pct * 0.45);
+      } else {
+        itemProg('Carregando IA do cache...', 0.45);
+      }
     });
+
+    itemProg('Pré-processando imagem...', 0.5);
+
+    // 2) Decodifica e redimensiona para 320×320
+    const bmp = await createImageBitmap(it.file);
+    const inCanvas = mk(INFER_SIZE, INFER_SIZE);
+    const inCtx = inCanvas.getContext('2d', { willReadFrequently: true });
+    inCtx.drawImage(bmp, 0, 0, INFER_SIZE, INFER_SIZE);
+    const imgData = inCtx.getImageData(0, 0, INFER_SIZE, INFER_SIZE);
+    const src = imgData.data;
+
+    // 3) Normaliza com média/desvio ImageNet em layout NCHW
+    const N = INFER_SIZE * INFER_SIZE;
+    const mean = [0.485, 0.456, 0.406];
+    const std = [0.229, 0.224, 0.225];
+    const tensorData = new Float32Array(3 * N);
+    for (let i = 0; i < N; i++) {
+      const p = i * 4;
+      tensorData[i]         = (src[p]     / 255 - mean[0]) / std[0];
+      tensorData[N + i]     = (src[p + 1] / 255 - mean[1]) / std[1];
+      tensorData[2 * N + i] = (src[p + 2] / 255 - mean[2]) / std[2];
+    }
+
+    itemProg('Processando com IA...', 0.6);
+
+    // 4) Roda a inferência
+    const inputName = session.inputNames[0];
+    const inputTensor = new ort.Tensor('float32', tensorData, [1, 3, INFER_SIZE, INFER_SIZE]);
+    const results = await session.run({ [inputName]: inputTensor });
+
+    // 5) Pega a máscara de saída (prefere '1959', que é o d0 do U²-Netp)
+    const outputName = ('1959' in results) ? '1959' : session.outputNames[0];
+    const maskTensor = results[outputName];
+    const rawMask = maskTensor.data;
+    const flatMask = rawMask.length === N ? rawMask : rawMask.slice(0, N);
+
+    // 6) Min-max normalize (padrão do rembg para U²-Net)
+    let mx = -Infinity, mn = Infinity;
+    for (let i = 0; i < N; i++) {
+      const v = flatMask[i];
+      if (v > mx) mx = v;
+      if (v < mn) mn = v;
+    }
+    const range = mx - mn;
+    const maskValues = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      maskValues[i] = range > 0 ? (flatMask[i] - mn) / range : 0;
+    }
+
+    itemProg('Aplicando máscara...', 0.85);
+
+    // 7) Desenha a máscara em 320×320 (grayscale)
+    const maskCanvas = mk(INFER_SIZE, INFER_SIZE);
+    const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+    const maskImg = maskCtx.createImageData(INFER_SIZE, INFER_SIZE);
+    for (let i = 0; i < N; i++) {
+      const v = Math.round(maskValues[i] * 255);
+      maskImg.data[i * 4]     = v;
+      maskImg.data[i * 4 + 1] = v;
+      maskImg.data[i * 4 + 2] = v;
+      maskImg.data[i * 4 + 3] = 255;
+    }
+    maskCtx.putImageData(maskImg, 0, 0);
+
+    // 8) Redimensiona a máscara para o tamanho original da foto
+    const W = bmp.width, H = bmp.height;
+    const scaledMask = mk(W, H);
+    const scaledCtx = scaledMask.getContext('2d', { willReadFrequently: true });
+    scaledCtx.imageSmoothingQuality = 'high';
+    scaledCtx.drawImage(maskCanvas, 0, 0, W, H);
+    const scaledData = scaledCtx.getImageData(0, 0, W, H).data;
+
+    // 9) Aplica a máscara como canal alpha na foto original
+    const outCanvas = mk(W, H);
+    const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+    outCtx.drawImage(bmp, 0, 0);
+    const outImg = outCtx.getImageData(0, 0, W, H);
+    for (let i = 0; i < W * H; i++) {
+      outImg.data[i * 4 + 3] = scaledData[i * 4];
+    }
+    outCtx.putImageData(outImg, 0, 0);
+
+    if (bmp.close) bmp.close();
+
+    // 10) Converte em PNG Blob
+    const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Falha ao gerar PNG do recorte.');
+
     it.ai = blob;
     it.aiModel = S.model;
-    it.maskCanvas = null; // Reinicia máscara de retoque manual
+    it.maskCanvas = null; // reinicia máscara de retoque manual
     it.status = 'done';
   } catch (e) {
     it.status = 'err';
+    console.error('Erro na IA:', e);
     throw e;
   } finally {
     refreshStrip();
@@ -404,9 +541,7 @@ async function getFinalCanvas(it) {
   const ox = out.getContext('2d');
   const src = await loadSrc(it);
 
-  // Desenha a imagem original
   ox.drawImage(src.canvas, 0, 0);
-  // Aplica a máscara personalizada recortando
   ox.globalCompositeOperation = 'destination-in';
   ox.drawImage(it.maskCanvas, 0, 0, it.w, it.h);
   ox.globalCompositeOperation = 'source-over';
@@ -510,7 +645,7 @@ async function enterBrushMode() {
   }
   await ensureMask(it);
   S.brushActive = true;
-  S.cmp = 0; // Exibe o resultado 100%
+  S.cmp = 0;
   S.undoStack = [];
   saveUndoState();
   el.brushBar.hidden = false;
@@ -540,7 +675,7 @@ function saveUndoState() {
 function undoBrush() {
   const it = cur();
   if (!it || !it.maskCanvas || S.undoStack.length <= 1) return;
-  S.undoStack.pop(); // Remove estado atual
+  S.undoStack.pop();
   const prev = S.undoStack[S.undoStack.length - 1];
   const mx = it.maskCanvas.getContext('2d');
   mx.clearRect(0, 0, it.maskCanvas.width, it.maskCanvas.height);
@@ -579,14 +714,12 @@ function applyStroke(p1, p2) {
   mx.lineWidth = S.brushRadius * 2;
 
   if (S.brushTool === 'erase') {
-    // Apaga pixels da máscara
     mx.globalCompositeOperation = 'destination-out';
     mx.beginPath();
     mx.moveTo(p1.x, p1.y);
     mx.lineTo(p2.x, p2.y);
     mx.stroke();
   } else {
-    // Restaura pintando pixels opacos na máscara
     mx.globalCompositeOperation = 'source-over';
     mx.fillStyle = '#000000';
     mx.strokeStyle = '#000000';
@@ -709,7 +842,6 @@ async function runAll() {
   if (!todo.length) { toast('Todas as fotos já estão processadas.'); return; }
   S.cancel = false;
   await withBusy(async () => {
-    await getLib();
     let ok = 0, bad = 0;
     for (let i = 0; i < todo.length; i++) {
       if (S.cancel) break;
@@ -785,7 +917,6 @@ function downloadZip() {
   if (!S.items.length) return;
   S.cancel = false;
   withBusy(async () => {
-    if (S.mode === 'ai' && S.items.some((i) => !i.ai)) await getLib();
     const files = []; const used = new Set(); const n = S.items.length;
     for (let i = 0; i < n; i++) {
       const it = S.items[i];
@@ -827,7 +958,6 @@ async function pickAt(e) {
   syncKeyUI(); render();
 }
 
-// Manipulador unificado do ponteiro
 el.frame.addEventListener('pointerdown', (e) => {
   if (!cur() || S.busy) return;
   if (S.picking) { pickAt(e); return; }

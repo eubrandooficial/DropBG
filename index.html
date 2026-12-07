@@ -203,12 +203,10 @@
             <label class="ctrl-field">
               <span class="label-txt">Modelo de IA</span>
               <select id="selModel" class="styled-select">
-                <option value="isnet_quint8">Super Rápido (Mais leve)</option>
-                <option value="isnet_fp16" selected>Equilibrado (Recomendado)</option>
-                <option value="isnet">Alta Fidelidade (Máxima qualidade)</option>
+                <option value="u2netp" selected>Leve (U²-Netp) — ~4,5 MB</option>
               </select>
             </label>
-            <p class="pane-hint">O modelo é guardado na memória do navegador. As próximas imagens processam com rapidez dobrada.</p>
+            <p class="pane-hint">O modelo é baixado apenas na primeira vez (~4,5 MB) e fica salvo no cache do navegador. As próximas imagens processam instantaneamente.</p>
             <button class="btn primary block" id="btnRunAll" type="button">
               <svg class="ic"><use href="#i-spark"/></svg><span>Remover de todas as fotos</span>
             </button>
@@ -337,7 +335,7 @@
     </div>
     <div class="modal-body">
       <p><b>Privacidade Local:</b> O DropBG processa todas as suas fotos exclusivamente através do seu próprio computador ou celular via WebAssembly/ONNX. Nenhuma imagem é transmitida para servidores.</p>
-      <p><b>Armazenamento:</b> Apenas os pesos da IA são cacheados localmente no navegador após o primeiro download para garantir que você possa usar o app com máxima velocidade.</p>
+      <p><b>Armazenamento:</b> Apenas os pesos da IA (~4,5 MB) são cacheados localmente no navegador após o primeiro download para garantir que você possa usar o app com máxima velocidade.</p>
       <p><b>Uso Consciente:</b> Ao utilizar a ferramenta, você confirma que possui os direitos de imagem necessários para a edição.</p>
     </div>
     <div class="modal-footer">
@@ -348,6 +346,8 @@
   </div>
 </div>
 
+<!-- onnxruntime-web: roda o modelo U²-Netp no navegador via WebAssembly -->
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
