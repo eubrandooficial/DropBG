@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DropBG - Remover fundo de imagens</title>
+<meta name="description" content="DropBG remove fundos de imagens direto no navegador, sem enviar nada para servidores. Uma por vez ou em massa.">
+<meta name="theme-color" content="#E1AD01">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23E1AD01'/%3E%3Cpath d='M16 6c4.6 5.4 8 9.3 8 13.4a8 8 0 0 1-16 0C8 15.3 11.4 11.4 16 6z' fill='%230E0E0E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Sprite de ícones SVG -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.5 7.2 12 3z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="m6 7 1 13h10l1-13"/><path d="M9 7V4h6v3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+    <symbol id="i-pick" viewBox="0 0 24 24"><path d="m14.5 6.5 3 3"/><path d="M16 5a2.1 2.1 0 0 1 3 3l-2 2-3-3z"/><path d="m5 19 1-4 8-8 3 3-8 8z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9"/><path d="M10 13h4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
+    <symbol id="i-arrows" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="DropBG">
+    <span class="logo"><svg class="ic"><use href="#i-drop"/></svg></span>
+    <span class="brand-name">Drop<b>BG</b></span>
+  </a>
+  <a class="btn ghost small" href="mailto:eubrandooficial@gmail.com">
+    <svg class="ic"><use href="#i-mail"/></svg><span>Contato</span>
+  </a>
+</header>
+
+<main>
+  <!-- Tela inicial / área de upload -->
+  <section id="intro" class="intro">
+    <h1>Remova o fundo de qualquer imagem.</h1>
+    <p>Direto no navegador, sem cadastro, sem limite e sem enviar suas fotos para ninguém.</p>
+
+    <label id="dropzone" class="dropzone" tabindex="0">
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp,image/gif" multiple hidden>
+      <span class="dz-icon"><svg class="ic"><use href="#i-upload"/></svg></span>
+      <span class="dz-title">Arraste as imagens aqui</span>
+      <span class="dz-sub">ou clique para escolher. Também dá para colar com Ctrl+V. Uma ou várias de uma vez.</span>
+      <span class="dz-btn btn primary"><svg class="ic"><use href="#i-plus"/></svg><span>Escolher imagens</span></span>
+    </label>
+
+    <ul class="feats">
+      <li><svg class="ic"><use href="#i-shield"/></svg><span>100% local e privado</span></li>
+      <li><svg class="ic"><use href="#i-layers"/></svg><span>Em massa, com ZIP</span></li>
+      <li><svg class="ic"><use href="#i-spark"/></svg><span>IA para fundos detalhados</span></li>
+      <li><svg class="ic"><use href="#i-bolt"/></svg><span>Cor única instantânea</span></li>
+    </ul>
+  </section>
+
+  <!-- Área de trabalho -->
+  <section id="work" class="work" hidden>
+    <div class="work-main">
+      <div class="stage-wrap">
+        <div class="stage" id="stage">
+          <div class="frame" id="frame">
+            <img id="origImg" class="layer" alt="Imagem original" draggable="false">
+            <div class="layer res" id="resLayer"><canvas id="resCv"></canvas></div>
+            <div class="divider" id="divider"><span class="knob"><svg class="ic"><use href="#i-arrows"/></svg></span></div>
+            <div class="proc-over" id="procOver" hidden>
+              <div class="proc-box">
+                <div class="spinner"></div>
+                <div id="procText">Processando...</div>
+                <div class="bar"><i id="procBar"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stage-bar">
+          <div class="file-info">
+            <strong id="fName">-</strong>
+            <span id="fMeta"></span>
+          </div>
+          <div class="stage-actions">
+            <button class="btn dark small" id="btnRunOne" type="button"><svg class="ic"><use href="#i-spark"/></svg><span>Remover fundo</span></button>
+            <button class="btn ghost small" id="btnAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg><span>Adicionar</span></button>
+            <button class="btn ghost small" id="btnClear" type="button"><svg class="ic"><use href="#i-trash"/></svg><span>Limpar</span></button>
+          </div>
+        </div>
+        <p class="hint" id="hint">Arraste a barra para comparar com o original.</p>
+        <div class="strip" id="strip" aria-label="Imagens carregadas"></div>
+      </div>
+
+      <aside class="panel">
+        <div class="group">
+          <h2>Método</h2>
+          <div class="seg" id="segMode" role="tablist">
+            <button type="button" data-mode="ai" class="on"><svg class="ic"><use href="#i-spark"/></svg><span>Detalhado (IA)</span></button>
+            <button type="button" data-mode="key"><svg class="ic"><use href="#i-pick"/></svg><span>Cor única</span></button>
+          </div>
+
+          <div id="optsAi" class="opts">
+            <label class="field">
+              <span>Qualidade da IA</span>
+              <select id="selModel">
+                <option value="isnet_quint8">Rápido (modelo leve)</option>
+                <option value="isnet_fp16" selected>Equilibrado</option>
+                <option value="isnet">Máxima qualidade (mais lento)</option>
+              </select>
+            </label>
+            <p class="note">Na primeira vez o modelo é baixado e fica guardado no navegador. Depois funciona bem mais rápido.</p>
+            <button class="btn primary block" id="btnRunAll" type="button"><svg class="ic"><use href="#i-spark"/></svg><span>Remover fundo de todas</span></button>
+          </div>
+
+          <div id="optsKey" class="opts" hidden>
+            <div class="field">
+              <span>Cor do fundo</span>
+              <div class="keyrow">
+                <input type="color" id="keyColor" value="#ffffff" aria-label="Cor do fundo">
+                <button class="btn ghost small" id="btnPick" type="button"><svg class="ic"><use href="#i-pick"/></svg><span>Escolher na imagem</span></button>
+              </div>
+              <button class="link" id="btnKeyAll" type="button">Usar esta cor em todas</button>
+            </div>
+            <label class="field range">
+              <span>Tolerância <output id="outTol">28</output></span>
+              <input type="range" id="rngTol" min="1" max="100" value="28">
+            </label>
+            <label class="field range">
+              <span>Suavizar bordas <output id="outSoft">18</output></span>
+              <input type="range" id="rngSoft" min="0" max="100" value="18">
+            </label>
+            <label class="check">
+              <input type="checkbox" id="chkContig" checked>
+              <span>Remover só o que toca as bordas</span>
+            </label>
+            <p class="note">A cor é detectada nas bordas de cada imagem. Ajuste a tolerância até ficar limpo.</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Fundo do resultado</h2>
+          <div class="swatches" id="swatches">
+            <button type="button" class="sw checker on" data-bg="transparent" title="Transparente" aria-label="Transparente"></button>
+            <button type="button" class="sw" data-bg="#ffffff" style="--c:#ffffff" title="Branco" aria-label="Branco"></button>
+            <button type="button" class="sw" data-bg="#0e0e0e" style="--c:#0e0e0e" title="Preto" aria-label="Preto"></button>
+            <button type="button" class="sw" data-bg="#e1ad01" style="--c:#e1ad01" title="Mostarda" aria-label="Mostarda"></button>
+            <label class="sw custom" title="Personalizada"><input type="color" id="bgCustom" value="#d9d9d9" aria-label="Cor personalizada"><svg class="ic"><use href="#i-plus"/></svg></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Exportar</h2>
+          <div class="grid2">
+            <label class="field">
+              <span>Formato</span>
+              <select id="selFmt">
+                <option value="png" selected>PNG</option>
+                <option value="webp">WebP</option>
+                <option value="jpg">JPG</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Tamanho</span>
+              <select id="selSize">
+                <option value="orig" selected>Original</option>
+                <option value="4096">Até 4096 px</option>
+                <option value="2048">Até 2048 px</option>
+                <option value="1024">Até 1024 px</option>
+                <option value="512">Até 512 px</option>
+              </select>
+            </label>
+          </div>
+          <label class="field range" id="qField">
+            <span>Qualidade <output id="outQ">92</output></span>
+            <input type="range" id="rngQ" min="40" max="100" value="92">
+          </label>
+          <label class="check">
+            <input type="checkbox" id="chkTrim">
+            <span>Cortar ao redor do objeto</span>
+          </label>
+          <p class="note" id="fmtNote"></p>
+
+          <div class="dl">
+            <button class="btn primary block" id="btnDl" type="button"><svg class="ic"><use href="#i-download"/></svg><span>Baixar imagem</span></button>
+            <button class="btn dark block" id="btnZip" type="button"><svg class="ic"><use href="#i-archive"/></svg><span>Baixar todas (ZIP)</span></button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>DropBG</span>
+  <span class="dot"></span>
+  <a href="mailto:eubrandooficial@gmail.com">eubrandooficial@gmail.com</a>
+  <span class="dot"></span>
+  <button class="link" id="btnTerms" type="button">Termos e privacidade</button>
+</footer>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- Popup de cookies e termos (só na primeira visita) -->
+<div class="modal" id="consent" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <div class="modal-head">
+      <span class="logo"><svg class="ic"><use href="#i-shield"/></svg></span>
+      <h2 id="cTitle">Cookies e termos de uso</h2>
+    </div>
+    <div class="modal-body">
+      <p><strong>Cookies.</strong> O DropBG não usa cookies de rastreio, anúncios nem análise de visitas. Guardamos apenas, no seu navegador, o registro de que você já viu este aviso.</p>
+      <p><strong>Privacidade.</strong> Suas imagens são processadas dentro do seu próprio navegador e nunca são enviadas para nossos servidores. Na primeira remoção com IA, o navegador baixa os arquivos do modelo de uma rede pública de distribuição (CDN) e os guarda em cache.</p>
+      <p><strong>Uso.</strong> O serviço é gratuito e fornecido como está, sem garantias de resultado. Você é responsável pelas imagens que processa e declara ter os direitos necessários sobre elas. Não use o site para fins ilegais.</p>
+      <p><strong>Contato.</strong> Dúvidas ou sugestões: <a href="mailto:eubrandooficial@gmail.com">eubrandooficial@gmail.com</a></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn primary" id="btnAccept" type="button"><svg class="ic"><use href="#i-check"/></svg><span>Aceitar e continuar</span></button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
