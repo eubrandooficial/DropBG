@@ -3,225 +3,347 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DropBG - Remover fundo de imagens</title>
-<meta name="description" content="DropBG remove fundos de imagens direto no navegador, sem enviar nada para servidores. Uma por vez ou em massa.">
-<meta name="theme-color" content="#E1AD01">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23E1AD01'/%3E%3Cpath d='M16 6c4.6 5.4 8 9.3 8 13.4a8 8 0 0 1-16 0C8 15.3 11.4 11.4 16 6z' fill='%230E0E0E'/%3E%3C/svg%3E">
+<title>DropBG — Removedor de Fundo Inteligente</title>
+<meta name="description" content="Remova o fundo de imagens automaticamente no navegador com IA de alta precisão ou retoque manual. Sem cadastro, seguro e privado.">
+<meta name="theme-color" content="#F1D06E">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- Sprite de ícones SVG -->
+<!-- Ícones SVG -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.5 7.2 12 3z"/></symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="m6 7 1 13h10l1-13"/><path d="M9 7V4h6v3"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
-    <symbol id="i-pick" viewBox="0 0 24 24"><path d="m14.5 6.5 3 3"/><path d="M16 5a2.1 2.1 0 0 1 3 3l-2 2-3-3z"/><path d="m5 19 1-4 8-8 3 3-8 8z"/></symbol>
-    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
-    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9"/><path d="M10 13h4"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
-    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-pick" viewBox="0 0 24 24"><path d="m14 7 3 3-9.5 9.5a2.12 2.12 0 0 1-1.5.5H3v-3a2.12 2.12 0 0 1 .5-1.5L14 7z"/><path d="m13 6 3.5-3.5a2.12 2.12 0 0 1 3 3L16 9"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="m18 11 3-3a2 2 0 0 0-3-3l-3 3"/><path d="m14 8-9 9a2 2 0 0 0-.6 1.4v2.6h2.6a2 2 0 0 0 1.4-.6l9-9"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L14 2.6a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8L10 21"/><path d="m6 12 7 7"/><path d="M18 21h4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol>
     <symbol id="i-arrows" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
   </defs>
 </svg>
 
 <header class="top">
-  <a class="brand" href="./" aria-label="DropBG">
-    <span class="logo"><svg class="ic"><use href="#i-drop"/></svg></span>
-    <span class="brand-name">Drop<b>BG</b></span>
-  </a>
-  <a class="btn ghost small" href="mailto:eubrandooficial@gmail.com">
-    <svg class="ic"><use href="#i-mail"/></svg><span>Contato</span>
-  </a>
+  <div class="top-inner">
+    <a class="brand" href="./" aria-label="DropBG Início">
+      <img src="logo.png" alt="DropBG" class="brand-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <span class="logo-fallback" style="display:none"><svg class="ic"><use href="#i-drop"/></svg></span>
+      <span class="brand-name">Drop<span>BG</span></span>
+    </a>
+    <div class="top-actions">
+      <a class="btn ghost small" href="mailto:eubrandooficial@gmail.com">
+        <svg class="ic"><use href="#i-mail"/></svg><span>Contato</span>
+      </a>
+    </div>
+  </div>
 </header>
 
 <main>
-  <!-- Tela inicial / área de upload -->
+  <!-- Tela de Abertura / Upload -->
   <section id="intro" class="intro">
-    <h1>Remova o fundo de qualquer imagem.</h1>
-    <p>Direto no navegador, sem cadastro, sem limite e sem enviar suas fotos para ninguém.</p>
+    <div class="hero-badge">
+      <span class="badge-dot"></span> 100% Gratuito &amp; Processado no seu navegador
+    </div>
+    <h1>Remova o fundo de imagens instantaneamente.</h1>
+    <p class="hero-desc">Recorte perfeito com inteligência artificial direto no seu navegador. Nenhuma foto é enviada a servidores externos — privacidade total.</p>
 
     <label id="dropzone" class="dropzone" tabindex="0">
-      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp,image/gif" multiple hidden>
-      <span class="dz-icon"><svg class="ic"><use href="#i-upload"/></svg></span>
-      <span class="dz-title">Arraste as imagens aqui</span>
-      <span class="dz-sub">ou clique para escolher. Também dá para colar com Ctrl+V. Uma ou várias de uma vez.</span>
-      <span class="dz-btn btn primary"><svg class="ic"><use href="#i-plus"/></svg><span>Escolher imagens</span></span>
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple hidden>
+      <div class="dz-pulse"></div>
+      <div class="dz-icon">
+        <svg class="ic"><use href="#i-upload"/></svg>
+      </div>
+      <span class="dz-title">Arraste e solte suas imagens aqui</span>
+      <span class="dz-sub">ou clique para procurar no seu dispositivo. Suporta colar com <b>Ctrl + V</b>.</span>
+      <span class="btn primary dz-btn">
+        <svg class="ic"><use href="#i-plus"/></svg><span>Carregar Imagem</span>
+      </span>
     </label>
 
-    <ul class="feats">
-      <li><svg class="ic"><use href="#i-shield"/></svg><span>100% local e privado</span></li>
-      <li><svg class="ic"><use href="#i-layers"/></svg><span>Em massa, com ZIP</span></li>
-      <li><svg class="ic"><use href="#i-spark"/></svg><span>IA para fundos detalhados</span></li>
-      <li><svg class="ic"><use href="#i-bolt"/></svg><span>Cor única instantânea</span></li>
-    </ul>
+    <div class="features-pill">
+      <div class="feat-item"><svg class="ic"><use href="#i-shield"/></svg><span>100% Privado e Seguro</span></div>
+      <div class="feat-item"><svg class="ic"><use href="#i-spark"/></svg><span>IA de Alta Precisão</span></div>
+      <div class="feat-item"><svg class="ic"><use href="#i-brush"/></svg><span>Pincel e Borracha Manual</span></div>
+      <div class="feat-item"><svg class="ic"><use href="#i-archive"/></svg><span>Exportação em Lote (.ZIP)</span></div>
+    </div>
   </section>
 
-  <!-- Área de trabalho -->
+  <!-- Área de Trabalho / Editor -->
   <section id="work" class="work" hidden>
-    <div class="work-main">
-      <div class="stage-wrap">
+    <div class="work-container">
+      
+      <!-- Lado Esquerdo: Canvas do Preview e Edição -->
+      <div class="stage-col">
+        
+        <!-- Barra flutuante de Ferramenta de Retoque / Borracha -->
+        <div class="brush-toolbar" id="brushBar" hidden>
+          <div class="brush-modes">
+            <button type="button" class="tool-btn on" id="btnToolErase" data-tooltip="Borracha (Apagar imperfeições)">
+              <svg class="ic"><use href="#i-eraser"/></svg><span>Apagar</span>
+            </button>
+            <button type="button" class="tool-btn" id="btnToolRestore" data-tooltip="Pincel (Restaurar partes cortadas)">
+              <svg class="ic"><use href="#i-brush"/></svg><span>Restaurar</span>
+            </button>
+          </div>
+          <div class="brush-size-wrap">
+            <span>Tamanho: <b id="brushSizeVal">28px</b></span>
+            <input type="range" id="brushSize" min="4" max="120" value="28">
+          </div>
+          <button type="button" class="btn ghost icon-only" id="btnBrushUndo" title="Desfazer retoque (Ctrl+Z)">
+            <svg class="ic"><use href="#i-undo"/></svg>
+          </button>
+          <button type="button" class="btn ghost small" id="btnBrushReset">Redefinir</button>
+          <button type="button" class="btn primary small" id="btnBrushDone">
+            <svg class="ic"><use href="#i-check"/></svg><span>Concluir</span>
+          </button>
+        </div>
+
         <div class="stage" id="stage">
           <div class="frame" id="frame">
-            <img id="origImg" class="layer" alt="Imagem original" draggable="false">
-            <div class="layer res" id="resLayer"><canvas id="resCv"></canvas></div>
-            <div class="divider" id="divider"><span class="knob"><svg class="ic"><use href="#i-arrows"/></svg></span></div>
-            <div class="proc-over" id="procOver" hidden>
-              <div class="proc-box">
-                <div class="spinner"></div>
-                <div id="procText">Processando...</div>
-                <div class="bar"><i id="procBar"></i></div>
+            <!-- Camada Original -->
+            <img id="origImg" class="layer orig-layer" alt="Original" draggable="false">
+
+            <!-- Camada Recortada / Resultado -->
+            <div class="layer res-layer" id="resLayer">
+              <canvas id="resCv"></canvas>
+            </div>
+
+            <!-- Divisor Comparador Antes / Depois -->
+            <div class="divider" id="divider">
+              <div class="divider-line"></div>
+              <div class="knob"><svg class="ic"><use href="#i-arrows"/></svg></div>
+            </div>
+
+            <!-- Efeito de Varredura Laser durante processamento -->
+            <div class="scanner-sweep" id="scanSweep" hidden>
+              <div class="sweep-line"></div>
+              <div class="sweep-glow"></div>
+            </div>
+
+            <!-- Overlay de Carregamento e Progresso -->
+            <div class="proc-overlay" id="procOver" hidden>
+              <div class="proc-card">
+                <div class="proc-spinner"></div>
+                <div class="proc-text" id="procText">Removendo o fundo...</div>
+                <div class="proc-bar-wrap"><div class="proc-bar-fill" id="procBar"></div></div>
               </div>
             </div>
+
+            <!-- Cursor circular do pincel -->
+            <div class="brush-cursor" id="brushCursor" hidden></div>
           </div>
         </div>
-        <div class="stage-bar">
-          <div class="file-info">
-            <strong id="fName">-</strong>
-            <span id="fMeta"></span>
+
+        <!-- Barra de controle inferior do visualizador -->
+        <div class="stage-footer">
+          <div class="file-meta">
+            <span class="file-title" id="fName">imagem.png</span>
+            <span class="file-dims" id="fMeta">0 × 0 px</span>
           </div>
-          <div class="stage-actions">
-            <button class="btn dark small" id="btnRunOne" type="button"><svg class="ic"><use href="#i-spark"/></svg><span>Remover fundo</span></button>
-            <button class="btn ghost small" id="btnAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg><span>Adicionar</span></button>
-            <button class="btn ghost small" id="btnClear" type="button"><svg class="ic"><use href="#i-trash"/></svg><span>Limpar</span></button>
+
+          <div class="stage-tools">
+            <button class="btn accent small" id="btnOpenBrush" type="button" title="Corrigir imperfeições manualmente">
+              <svg class="ic"><use href="#i-brush"/></svg><span>Borracha &amp; Pincel</span>
+            </button>
+            <button class="btn dark small" id="btnRunOne" type="button">
+              <svg class="ic"><use href="#i-spark"/></svg><span>Remover fundo</span>
+            </button>
+            <button class="btn ghost small" id="btnAdd" type="button" title="Adicionar mais fotos">
+              <svg class="ic"><use href="#i-plus"/></svg><span>Adicionar</span>
+            </button>
+            <button class="btn ghost icon-only small" id="btnClear" type="button" title="Limpar tudo">
+              <svg class="ic"><use href="#i-trash"/></svg>
+            </button>
           </div>
         </div>
-        <p class="hint" id="hint">Arraste a barra para comparar com o original.</p>
-        <div class="strip" id="strip" aria-label="Imagens carregadas"></div>
+
+        <p class="stage-hint" id="hint">Arraste a barra para comparar o resultado com a foto original.</p>
+
+        <!-- Galeria de miniaturas de lote -->
+        <div class="strip-container">
+          <div class="strip" id="strip" aria-label="Fila de imagens"></div>
+        </div>
       </div>
 
+      <!-- Lado Direito: Painel de Configurações -->
       <aside class="panel">
-        <div class="group">
-          <h2>Método</h2>
-          <div class="seg" id="segMode" role="tablist">
-            <button type="button" data-mode="ai" class="on"><svg class="ic"><use href="#i-spark"/></svg><span>Detalhado (IA)</span></button>
-            <button type="button" data-mode="key"><svg class="ic"><use href="#i-pick"/></svg><span>Cor única</span></button>
+        
+        <!-- Método de Remoção -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Método de Extração</h3>
+          </div>
+          
+          <div class="tab-pills" id="segMode" role="tablist">
+            <button type="button" data-mode="ai" class="on">
+              <svg class="ic"><use href="#i-spark"/></svg><span>IA Avançada</span>
+            </button>
+            <button type="button" data-mode="key">
+              <svg class="ic"><use href="#i-bolt"/></svg><span>Cor Única</span>
+            </button>
           </div>
 
-          <div id="optsAi" class="opts">
-            <label class="field">
-              <span>Qualidade da IA</span>
-              <select id="selModel">
-                <option value="isnet_quint8">Rápido (modelo leve)</option>
-                <option value="isnet_fp16" selected>Equilibrado</option>
-                <option value="isnet">Máxima qualidade (mais lento)</option>
+          <!-- Modo IA -->
+          <div id="optsAi" class="tab-pane">
+            <label class="ctrl-field">
+              <span class="label-txt">Modelo de IA</span>
+              <select id="selModel" class="styled-select">
+                <option value="isnet_quint8">Super Rápido (Mais leve)</option>
+                <option value="isnet_fp16" selected>Equilibrado (Recomendado)</option>
+                <option value="isnet">Alta Fidelidade (Máxima qualidade)</option>
               </select>
             </label>
-            <p class="note">Na primeira vez o modelo é baixado e fica guardado no navegador. Depois funciona bem mais rápido.</p>
-            <button class="btn primary block" id="btnRunAll" type="button"><svg class="ic"><use href="#i-spark"/></svg><span>Remover fundo de todas</span></button>
+            <p class="pane-hint">O modelo é guardado na memória do navegador. As próximas imagens processam com rapidez dobrada.</p>
+            <button class="btn primary block" id="btnRunAll" type="button">
+              <svg class="ic"><use href="#i-spark"/></svg><span>Remover de todas as fotos</span>
+            </button>
           </div>
 
-          <div id="optsKey" class="opts" hidden>
-            <div class="field">
-              <span>Cor do fundo</span>
-              <div class="keyrow">
-                <input type="color" id="keyColor" value="#ffffff" aria-label="Cor do fundo">
-                <button class="btn ghost small" id="btnPick" type="button"><svg class="ic"><use href="#i-pick"/></svg><span>Escolher na imagem</span></button>
+          <!-- Modo Cor Única (Chroma key instantâneo) -->
+          <div id="optsKey" class="tab-pane" hidden>
+            <div class="ctrl-field">
+              <span class="label-txt">Cor a remover</span>
+              <div class="color-picker-row">
+                <input type="color" id="keyColor" value="#ffffff" class="native-color">
+                <button class="btn ghost small" id="btnPick" type="button">
+                  <svg class="ic"><use href="#i-pick"/></svg><span>Conta-gotas</span>
+                </button>
               </div>
-              <button class="link" id="btnKeyAll" type="button">Usar esta cor em todas</button>
+              <button class="link-btn" id="btnKeyAll" type="button">Aplicar esta cor a todas</button>
             </div>
-            <label class="field range">
-              <span>Tolerância <output id="outTol">28</output></span>
+
+            <label class="ctrl-field">
+              <span class="label-txt">Tolerância <output id="outTol">28</output></span>
               <input type="range" id="rngTol" min="1" max="100" value="28">
             </label>
-            <label class="field range">
-              <span>Suavizar bordas <output id="outSoft">18</output></span>
+
+            <label class="ctrl-field">
+              <span class="label-txt">Suavizar Bordas <output id="outSoft">18</output></span>
               <input type="range" id="rngSoft" min="0" max="100" value="18">
             </label>
-            <label class="check">
+
+            <label class="switch-field">
               <input type="checkbox" id="chkContig" checked>
-              <span>Remover só o que toca as bordas</span>
+              <span class="switch-box"></span>
+              <span class="switch-txt">Remover apenas fundo externo</span>
             </label>
-            <p class="note">A cor é detectada nas bordas de cada imagem. Ajuste a tolerância até ficar limpo.</p>
           </div>
         </div>
 
-        <div class="group">
-          <h2>Fundo do resultado</h2>
-          <div class="swatches" id="swatches">
-            <button type="button" class="sw checker on" data-bg="transparent" title="Transparente" aria-label="Transparente"></button>
-            <button type="button" class="sw" data-bg="#ffffff" style="--c:#ffffff" title="Branco" aria-label="Branco"></button>
-            <button type="button" class="sw" data-bg="#0e0e0e" style="--c:#0e0e0e" title="Preto" aria-label="Preto"></button>
-            <button type="button" class="sw" data-bg="#e1ad01" style="--c:#e1ad01" title="Mostarda" aria-label="Mostarda"></button>
-            <label class="sw custom" title="Personalizada"><input type="color" id="bgCustom" value="#d9d9d9" aria-label="Cor personalizada"><svg class="ic"><use href="#i-plus"/></svg></label>
+        <!-- Substituição de Fundo -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Substituir Fundo</h3>
+          </div>
+          <div class="swatches-grid" id="swatches">
+            <button type="button" class="swatch-btn checker on" data-bg="transparent" title="Transparente"></button>
+            <button type="button" class="swatch-btn" data-bg="#FFFFFF" style="--c:#FFFFFF" title="Branco"></button>
+            <button type="button" class="swatch-btn" data-bg="#18181B" style="--c:#18181B" title="Preto"></button>
+            <button type="button" class="swatch-btn" data-bg="#F1D06E" style="--c:#F1D06E" title="Mostarda Pastel"></button>
+            <label class="swatch-btn custom-swatch" title="Cor personalizada">
+              <input type="color" id="bgCustom" value="#e2e8f0">
+              <svg class="ic"><use href="#i-plus"/></svg>
+            </label>
           </div>
         </div>
 
-        <div class="group">
-          <h2>Exportar</h2>
-          <div class="grid2">
-            <label class="field">
-              <span>Formato</span>
-              <select id="selFmt">
-                <option value="png" selected>PNG</option>
-                <option value="webp">WebP</option>
-                <option value="jpg">JPG</option>
+        <!-- Exportação -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Download &amp; Exportar</h3>
+          </div>
+          <div class="dual-row">
+            <label class="ctrl-field">
+              <span class="label-txt">Formato</span>
+              <select id="selFmt" class="styled-select">
+                <option value="png" selected>PNG (Transparente)</option>
+                <option value="webp">WebP (Leve)</option>
+                <option value="jpg">JPG (Com fundo)</option>
               </select>
             </label>
-            <label class="field">
-              <span>Tamanho</span>
-              <select id="selSize">
+            <label class="ctrl-field">
+              <span class="label-txt">Resolução</span>
+              <select id="selSize" class="styled-select">
                 <option value="orig" selected>Original</option>
-                <option value="4096">Até 4096 px</option>
-                <option value="2048">Até 2048 px</option>
-                <option value="1024">Até 1024 px</option>
-                <option value="512">Até 512 px</option>
+                <option value="4096">4K (4096px)</option>
+                <option value="2048">HD (2048px)</option>
+                <option value="1024">Web (1024px)</option>
               </select>
             </label>
           </div>
-          <label class="field range" id="qField">
-            <span>Qualidade <output id="outQ">92</output></span>
+
+          <label class="ctrl-field" id="qField">
+            <span class="label-txt">Qualidade <output id="outQ">92%</output></span>
             <input type="range" id="rngQ" min="40" max="100" value="92">
           </label>
-          <label class="check">
-            <input type="checkbox" id="chkTrim">
-            <span>Cortar ao redor do objeto</span>
-          </label>
-          <p class="note" id="fmtNote"></p>
 
-          <div class="dl">
-            <button class="btn primary block" id="btnDl" type="button"><svg class="ic"><use href="#i-download"/></svg><span>Baixar imagem</span></button>
-            <button class="btn dark block" id="btnZip" type="button"><svg class="ic"><use href="#i-archive"/></svg><span>Baixar todas (ZIP)</span></button>
+          <label class="switch-field">
+            <input type="checkbox" id="chkTrim">
+            <span class="switch-box"></span>
+            <span class="switch-txt">Recortar sobras ao redor do objeto</span>
+          </label>
+
+          <p class="pane-hint" id="fmtNote">PNG mantém a transparência sem qualquer compressão destrutiva.</p>
+
+          <div class="export-actions">
+            <button class="btn primary block large" id="btnDl" type="button">
+              <svg class="ic"><use href="#i-download"/></svg><span>Baixar Imagem</span>
+            </button>
+            <button class="btn dark block" id="btnZip" type="button">
+              <svg class="ic"><use href="#i-archive"/></svg><span>Baixar Todas (.ZIP)</span>
+            </button>
           </div>
         </div>
+
       </aside>
     </div>
   </section>
 </main>
 
 <footer class="foot">
-  <span>DropBG</span>
-  <span class="dot"></span>
-  <a href="mailto:eubrandooficial@gmail.com">eubrandooficial@gmail.com</a>
-  <span class="dot"></span>
-  <button class="link" id="btnTerms" type="button">Termos e privacidade</button>
+  <div class="foot-inner">
+    <span>DropBG © 2025</span>
+    <span class="foot-dot"></span>
+    <a href="mailto:eubrandooficial@gmail.com">eubrandooficial@gmail.com</a>
+    <span class="foot-dot"></span>
+    <button class="link-btn" id="btnTerms" type="button">Termos de Uso e Privacidade</button>
+  </div>
 </footer>
 
-<div class="toasts" id="toasts" aria-live="polite"></div>
+<!-- Toasts de Notificação -->
+<div class="toast-hub" id="toasts" aria-live="polite"></div>
 
-<!-- Popup de cookies e termos (só na primeira visita) -->
+<!-- Modal de Consentimento / Termos -->
 <div class="modal" id="consent" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cTitle">
-    <div class="modal-head">
-      <span class="logo"><svg class="ic"><use href="#i-shield"/></svg></span>
-      <h2 id="cTitle">Cookies e termos de uso</h2>
+    <div class="modal-header">
+      <div class="modal-icon"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="cTitle">Privacidade &amp; Termos</h2>
     </div>
     <div class="modal-body">
-      <p><strong>Cookies.</strong> O DropBG não usa cookies de rastreio, anúncios nem análise de visitas. Guardamos apenas, no seu navegador, o registro de que você já viu este aviso.</p>
-      <p><strong>Privacidade.</strong> Suas imagens são processadas dentro do seu próprio navegador e nunca são enviadas para nossos servidores. Na primeira remoção com IA, o navegador baixa os arquivos do modelo de uma rede pública de distribuição (CDN) e os guarda em cache.</p>
-      <p><strong>Uso.</strong> O serviço é gratuito e fornecido como está, sem garantias de resultado. Você é responsável pelas imagens que processa e declara ter os direitos necessários sobre elas. Não use o site para fins ilegais.</p>
-      <p><strong>Contato.</strong> Dúvidas ou sugestões: <a href="mailto:eubrandooficial@gmail.com">eubrandooficial@gmail.com</a></p>
+      <p><b>Privacidade Local:</b> O DropBG processa todas as suas fotos exclusivamente através do seu próprio computador ou celular via WebAssembly/ONNX. Nenhuma imagem é transmitida para servidores.</p>
+      <p><b>Armazenamento:</b> Apenas os pesos da IA são cacheados localmente no navegador após o primeiro download para garantir que você possa usar o app com máxima velocidade.</p>
+      <p><b>Uso Consciente:</b> Ao utilizar a ferramenta, você confirma que possui os direitos de imagem necessários para a edição.</p>
     </div>
-    <div class="modal-foot">
-      <button class="btn primary" id="btnAccept" type="button"><svg class="ic"><use href="#i-check"/></svg><span>Aceitar e continuar</span></button>
+    <div class="modal-footer">
+      <button class="btn primary" id="btnAccept" type="button">
+        <svg class="ic"><use href="#i-check"/></svg><span>Entendi e Concordo</span>
+      </button>
     </div>
   </div>
 </div>
